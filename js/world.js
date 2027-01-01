@@ -111,10 +111,10 @@ export function makeSky(renderer, scene) {
   rt.texture.mapping = THREE.EquirectangularReflectionMapping;
   const pm = new THREE.PMREMGenerator(renderer), env = pm.fromEquirectangular(rt.texture).texture; pm.dispose();
   const dome = new THREE.Mesh(new THREE.SphereGeometry(4200, 40, 24), new THREE.ShaderMaterial({
-    side: THREE.BackSide, depthWrite: false, uniforms: { t: { value: rt.texture }, f: { value: new THREE.Color(0, 0, 0) } },
+    side: THREE.BackSide, depthWrite: false, uniforms: { t: { value: rt.texture }, f: { value: new THREE.Color(0, 0, 0) }, k: { value: new THREE.Color(1, 1, 1) } },
     vertexShader: 'varying vec3 d; void main(){d=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-    fragmentShader: `varying vec3 d; uniform sampler2D t; uniform vec3 f; void main(){vec3 n=normalize(d); vec2 q=vec2(atan(n.z,n.x)*.1591549+.5,asin(n.y)*.3183099+.5);
-      gl_FragColor=vec4(mix(texture2D(t,q).rgb,f,smoothstep(.025,-.02,n.y)),1.);
+    fragmentShader: `varying vec3 d; uniform sampler2D t; uniform vec3 f,k; void main(){vec3 n=normalize(d); vec2 q=vec2(atan(n.z,n.x)*.1591549+.5,asin(n.y)*.3183099+.5);
+      gl_FragColor=vec4(mix(texture2D(t,q).rgb*k,f,smoothstep(.025,-.02,n.y)),1.);
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
     }`

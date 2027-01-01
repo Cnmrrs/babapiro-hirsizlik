@@ -43,6 +43,7 @@ export const LOOKS = {
   player: { shirt: 0xc4161c, pants: 0x17171d, shoes: 0xf2eee6, glove: 0x121216, skin: 0xe0a987, head: 'helmet', trim: 0x8e0d12 },
   guard: { shirt: 0x1b1c24, pants: 0x14151b, shoes: 0x0b0b0e, glove: 0xd9a07c, skin: 0xd9a07c, head: 'guard', trim: 0x101117 },
   swat: { shirt: 0x26304a, pants: 0x1c2233, shoes: 0x0d0d10, glove: 0x0f1014, skin: 0xc98f6c, head: 'swat', trim: 0x171d2d },
+  heavy: { shirt: 0x4a1a1c, pants: 0x201a1e, shoes: 0x0d0d10, glove: 0x0f1014, skin: 0xc98f6c, head: 'swat', trim: 0xc08a2c },
   boss: { shirt: 0x3a2030, pants: 0x1c1420, shoes: 0x0b0b0e, glove: 0xd9a07c, skin: 0xd6a17c, head: 'boss', trim: 0x24121d },
 };
 export function makeChar(look) {
@@ -86,15 +87,15 @@ const P = { // hedef açılar: [x,z]
   up: { aL: [2.6, -.35], aR: [2.6, .35], fL: .5, fR: .5, torso: 0, lL: [1.5, -.1], lR: [1.5, .1], cL: -1.4, cR: -1.4 },
   sit: { aL: [.75, .25], aR: [.75, -.25], fL: .85, fR: .85, torso: 0, lL: [1.5, -.1], lR: [1.5, .1], cL: -1.4, cR: -1.4 },
 };
-export function animate(c, dt, { pose = 'idle', speed = 0, fwd = 1, side = 0, pitch = 0, air = false } = {}) {
+export function animate(c, dt, { pose = 'idle', speed = 0, fwd = 1, side = 0, pitch = 0, air = false, duck = 0 } = {}) {
   const J = c.J, p = P[pose], k = 12, d = (o, ax, v) => { o.rotation[ax] = damp(o.rotation[ax], v, k, dt); };
   c.phase += speed * dt * 2.3; const s = Math.sin(c.phase), a = Math.min(1, speed / 5) * .85, up = pose === 'idle' ? a * .8 : 0;
   d(J.aL, 'x', p.aL[0] - s * up + (pose === 'aim' ? pitch * .0 : 0)); d(J.aR, 'x', p.aR[0] + s * up); d(J.aL, 'z', p.aL[1]); d(J.aR, 'z', p.aR[1]); d(J.fL, 'x', p.fL + up * .5); d(J.fR, 'x', p.fR + up * .5);
   if (p.lL) { const w = pose === 'sky' ? Math.sin(c.phase += dt * 9) * .06 : 0; d(J.lL, 'x', p.lL[0] + w); d(J.lR, 'x', p.lR[0] - w); d(J.lL, 'z', p.lL[1]); d(J.lR, 'z', p.lR[1]); d(J.cL, 'x', p.cL); d(J.cR, 'x', p.cR); }
   else if (air) { d(J.lL, 'x', .5); d(J.lR, 'x', -.1); d(J.cL, 'x', -.9); d(J.cR, 'x', -.5); }
-  else { d(J.lL, 'x', s * a * fwd); d(J.lR, 'x', -s * a * fwd); d(J.lL, 'z', -s * a * side * .6); d(J.lR, 'z', -s * a * side * .6); d(J.cL, 'x', -Math.max(0, Math.cos(c.phase)) * a * 1.2); d(J.cR, 'x', -Math.max(0, -Math.cos(c.phase)) * a * 1.2); }
+  else { d(J.lL, 'x', s * a * fwd + duck * 1.15); d(J.lR, 'x', -s * a * fwd + duck * .5); d(J.lL, 'z', -s * a * side * .6); d(J.lR, 'z', -s * a * side * .6); d(J.cL, 'x', -Math.max(0, Math.cos(c.phase)) * a * 1.2 - duck * 1.7); d(J.cR, 'x', -Math.max(0, -Math.cos(c.phase)) * a * 1.2 - duck * 1.9); }
   d(J.torso, 'x', pose === 'aim' ? pitch * .8 : -Math.min(.22, speed * .025) * fwd); d(J.head, 'x', pose === 'sky' || pose === 'dive' ? .7 : pitch * .2);
-  J.hip.position.y = .86 - Math.abs(s) * a * .045; J.gun.visible = pose === 'aim'; if (J.grap) J.grap.visible = pose === 'hook' || pose === 'hang' || !!c.showGrap;
+  J.hip.position.y = .86 - Math.abs(s) * a * .045 - duck * .36; J.gun.visible = pose === 'aim'; if (J.grap) J.grap.visible = pose === 'hook' || pose === 'hang' || !!c.showGrap;
 }
 
 /* ---------- Helikopter ---------- */
