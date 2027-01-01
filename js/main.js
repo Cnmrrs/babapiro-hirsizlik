@@ -7,14 +7,14 @@ import { save, store, reset, TOUCH, RANKS, rankIx, isBoss, JOBS, CREW, OPS } fro
 const $ = id => document.getElementById(id), cv = $('c'); let tab = 'isler', pick = {};
 
 /* ---------- Menü ---------- */
-const LINES = ['Yeni yüz sensin demek. İlk iş Merkez Bankası. Paranın çoğu benim, şansın senin.', 'Fena değilsin. Muhafız sayısını artırmışlar, haberin olsun.', 'Adın duyulmaya başladı. Payını yükselttim.', 'Sağ kolumsun. Bir iki iş daha, sonra bu koltuğu konuşuruz.', 'Koltuk senin. Ekibini topla, işleri sen dağıt.'];
+const LINES = ['Yeni yüz sensin demek. Masada iki iş var: banka ve jet. Paranın çoğu benim, şansın senin.', 'Fena değilsin. Muhafız sayısını artırmışlar, haberin olsun.', 'Adın duyulmaya başladı. Payını yükselttim.', 'Sağ kolumsun. Bir iki iş daha, sonra bu koltuğu konuşuruz.', 'Koltuk senin. Ekibini topla, işleri sen dağıt.'];
 function menu() {
   const r = rankIx(), R = RANKS[r], N = RANKS[r + 1]; ui.show('menu', true); ui.show('result', false); ui.show('dead', false); ui.show('pause', false); $('rank').textContent = R.n; $('cash').textContent = money(save.cash); $('rank-b').style.width = (N ? (save.rep - R.rep) / (N.rep - R.rep) * 100 : 100) + '%'; $('rank-n').textContent = N ? `${N.n} olmana ${N.rep - save.rep} itibar` : `${save.done} soygun tamamlandı`; $('line').textContent = LINES[r]; $('line-w').textContent = isBoss() ? 'Eski patron' : 'Patron'; render();
 }
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 function render() {
   document.querySelectorAll('[data-tab]').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === tab)); const e = $('body');
-  if (tab === 'isler') e.innerHTML = JOBS.map(j => `<article class="${j.open ? 'open' : 'lock'}"><div><h2>${j.n}</h2><p>${j.d}</p></div><small>${j.pay}</small>${j.open ? `<button id="go" class="main">${save.done ? 'Tekrar soy' : 'İşe başla'}</button>` : ''}</article>`).join('');
+  if (tab === 'isler') e.innerHTML = JOBS.map(j => `<article class="${j.open ? 'open' : 'lock'}"><div><h2>${j.n}</h2><p>${j.d}</p></div><small>${j.pay}</small>${j.open ? `<button id="go-${j.id}" data-go="${j.id}" class="main">İşe başla</button>` : ''}</article>`).join('');
   if (tab === 'ekip') e.innerHTML = isBoss() ? crewHTML() : `<article class="lock"><div><h2>Ekip, patron olunca açılır</h2><p>Adam tutar, onları işe yollar, paydan yüzde yetmişini alırsın. Patronluğa ${RANKS.at(-1).rep - save.rep} itibar kaldı; temiz bir soygun 100 ile 175 arası kazandırır.</p></div></article><ol class="ranks">${RANKS.map((r, i) => `<li class="${i <= rankIx() ? 'on' : ''}"><span>${r.n}</span><b>${i === RANKS.length - 1 ? 'Payın tamamı' : 'Yüzde ' + Math.round(r.cut * 100) + ' pay'}</b></li>`).join('')}</ol>`;
   if (tab === 'ayar') e.innerHTML = `<label class="row" for="sens"><span>Bakış hassasiyeti</span><input id="sens" type="range" min=".4" max="2.2" step=".1" value="${save.sens}"></label><div class="row"><span>Grafik</span><div class="seg">${[['dusuk', 'Düşük'], ['orta', 'Orta'], ['yuksek', 'Yüksek']].map(([k, n]) => `<button id="q-${k}" data-q="${k}" aria-pressed="${save.quality === k}">${n}</button>`).join('')}</div></div><div class="row"><span>Ses</span><button id="snd" aria-pressed="${save.sound}">${save.sound ? 'Açık' : 'Kapalı'}</button></div><div class="row"><span>İlerlemeyi sıfırla</span><button id="wipe">Sıfırla</button></div><p class="note">Grafik değişince oyun yeniden yüklenir. İlerleme bu tarayıcıda saklanır.</p>`;
 }
@@ -27,7 +27,7 @@ function crewHTML() {
 setInterval(() => { if (G.state === 'menu' && tab === 'ekip' && isBoss()) document.querySelectorAll('[data-end]').forEach(e => { const l = Math.max(0, e.dataset.end - Date.now()); l ? e.textContent = mmss(l) : render(); }); }, 500);
 $('menu').addEventListener('click', ev => {
   const b = ev.target.closest('button'); if (!b || b.disabled) return; initAudio(); sfx('ui'); const d = b.dataset;
-  if (d.tab) { tab = d.tab; render(); } else if (b.id === 'go') play(startMission);
+  if (d.tab) { tab = d.tab; render(); } else if (d.go) play(() => startMission(d.go));
   else if (d.q) { save.quality = d.q; store(); location.reload(); } else if (b.id === 'snd') { save.sound = !save.sound; store(); mute(save.sound); render(); } else if (b.id === 'wipe') { if (b.dataset.sure) { reset(); pick = {}; toMenu(); menu(); } else { b.dataset.sure = 1; b.textContent = 'Emin misin?'; } }
   else if (d.hire) { const c = CREW.find(c => c.id === d.hire); if (save.cash >= c.cost) { save.cash -= c.cost; save.crew[c.id] = 1; store(); sfx('cash'); menu(); } }
   else if (d.pick) { const [o, c] = d.pick.split(':'), p = pick[o] ||= []; p.includes(c) ? p.splice(p.indexOf(c), 1) : p.push(c); render(); }
@@ -39,7 +39,7 @@ $('menu').addEventListener('input', e => { if (e.target.id === 'sens') { save.se
 /* ---------- Ekran düğmeleri ---------- */
 function lock() { if (document.body.classList.contains('touch')) return; try { const p = cv.requestPointerLock?.(); p?.catch?.(() => { }); } catch { } }
 function play(fn) { initAudio(); Object.keys(keys).forEach(k => keys[k] = false); input.fire = input.aim = input.use = input.jump = false; input.x = input.y = 0; fn(); lock(); }
-$('retry').onclick = () => play(retry); $('quit').onclick = () => { toMenu(); menu(); }; $('resume').onclick = () => { pause(false); lock(); }; $('leave').onclick = () => { pause(false); toMenu(); menu(); }; $('res-go').onclick = () => { toMenu(); menu(); }; $('res-again').onclick = () => play(startMission); $('b-pause').onclick = () => pause(true);
+$('retry').onclick = () => play(retry); $('quit').onclick = () => { toMenu(); menu(); }; $('resume').onclick = () => { pause(false); lock(); }; $('leave').onclick = () => { pause(false); toMenu(); menu(); }; $('res-go').onclick = () => { toMenu(); menu(); }; $('res-again').onclick = () => play(() => startMission()); $('b-pause').onclick = () => pause(true);
 
 /* ---------- Klavye ve fare ---------- */
 const SL = { Digit1: 'grapple', Digit2: 'rifle', Digit3: 'charge', Digit4: 'bag' };

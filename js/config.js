@@ -15,9 +15,9 @@ export const rankIx = (rep = save.rep) => RANKS.reduce((a, r, i) => rep >= r.rep
 export const isBoss = () => rankIx() === RANKS.length - 1;
 
 export const JOBS = [
+  { id: 'ucak', n: 'Özel jet', d: 'Üç bin metrede jetin üstüne in, kokpitten gir, Mavi Ay elmasını alıp atla.', pay: '29,2 milyon dolara kadar', open: true },
   { id: 'banka', n: 'Merkez Bankası', d: 'Çatıdan gir, kasayı patlat, Gece Yıldızı elmasını al, helikopterle kaç.', pay: '17,7 milyon dolara kadar', open: true },
   { id: 'tren', n: 'Altın treni', d: 'Hareket halindeki trenin üstüne in, kasa vagonunu ayır.', pay: 'Hazırlanıyor' },
-  { id: 'ucak', n: 'Özel jet', d: 'Üç bin metrede kancayla jete gir.', pay: 'Hazırlanıyor' },
   { id: 'muze', n: 'Şehir müzesi', d: 'Kraliyet tacı tek gecelik sergide.', pay: 'Hazırlanıyor' },
 ];
 export const CREW = [

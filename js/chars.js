@@ -82,6 +82,8 @@ const P = { // hedef açılar: [x,z]
   sky: { aL: [.5, -1.25], aR: [.5, 1.25], fL: .9, fR: .9, torso: 0, lL: [-.55, -.28], lR: [-.55, .28], cL: -.75, cR: -.75 },
   dive: { aL: [-.35, -.22], aR: [-.35, .22], fL: .1, fR: .1, torso: 0, lL: [-.08, -.06], lR: [-.08, .06], cL: -.1, cR: -.1 },
   hang: { aL: [.5, -.35], aR: [3.0, .1], fL: .5, fR: .1, torso: 0, lL: [.55, -.05], lR: [.15, .08], cL: -1, cR: -.7 },
+  cling: { aL: [1.5, -.5], aR: [1.5, .5], fL: .35, fR: .35, torso: 0, lL: [1.5, -.35], lR: [1.1, .35], cL: -2, cR: -1.7 },
+  up: { aL: [2.6, -.35], aR: [2.6, .35], fL: .5, fR: .5, torso: 0, lL: [1.5, -.1], lR: [1.5, .1], cL: -1.4, cR: -1.4 },
   sit: { aL: [.75, .25], aR: [.75, -.25], fL: .85, fR: .85, torso: 0, lL: [1.5, -.1], lR: [1.5, .1], cL: -1.4, cR: -1.4 },
 };
 export function animate(c, dt, { pose = 'idle', speed = 0, fwd = 1, side = 0, pitch = 0, air = false } = {}) {

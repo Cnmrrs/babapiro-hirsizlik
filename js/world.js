@@ -111,16 +111,32 @@ export function makeSky(renderer, scene) {
   rt.texture.mapping = THREE.EquirectangularReflectionMapping;
   const pm = new THREE.PMREMGenerator(renderer), env = pm.fromEquirectangular(rt.texture).texture; pm.dispose();
   const dome = new THREE.Mesh(new THREE.SphereGeometry(4200, 40, 24), new THREE.ShaderMaterial({
-    side: THREE.BackSide, depthWrite: false, uniforms: { t: { value: rt.texture } },
+    side: THREE.BackSide, depthWrite: false, uniforms: { t: { value: rt.texture }, f: { value: new THREE.Color(0, 0, 0) } },
     vertexShader: 'varying vec3 d; void main(){d=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-    fragmentShader: `varying vec3 d; uniform sampler2D t; void main(){vec3 n=normalize(d); vec2 q=vec2(atan(n.z,n.x)*.1591549+.5,asin(n.y)*.3183099+.5);
-      gl_FragColor=vec4(texture2D(t,q).rgb,1.);
+    fragmentShader: `varying vec3 d; uniform sampler2D t; uniform vec3 f; void main(){vec3 n=normalize(d); vec2 q=vec2(atan(n.z,n.x)*.1591549+.5,asin(n.y)*.3183099+.5);
+      gl_FragColor=vec4(mix(texture2D(t,q).rgb,f,smoothstep(.025,-.02,n.y)),1.);
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
     }`
   }));
   dome.renderOrder = -10; dome.frustumCulled = false; scene.add(dome); scene.environment = env;
   return { dome, env, rt };
+}
+
+/* ---------- Ada ---------- */
+const landMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, flatShading: true });
+export function island(R, hh, seed, ring = true) {
+  const g = new THREE.Group(), geo = new THREE.PlaneGeometry(R * 2, R * 2, 56, 56); geo.rotateX(-Math.PI / 2); const p = geo.attributes.position, c = new Float32Array(p.count * 3), a = new THREE.Color();
+  for (let i = 0; i < p.count; i++) {
+    const X = p.getX(i) / R, Z = p.getZ(i) / R, n = fbm(X * .5 + .5 + seed * .13, Z * .5 + .5, 5, 5), e = clamp(1 - Math.hypot(X, Z) * (.85 + n * .5), 0, 1), rg = 1 - Math.abs(fbm(X * .5 + .5, Z * .5 + .5 + seed * .21, 9, 4) * 2 - 1);
+    const h = Math.pow(e, .8) * hh * (.4 + rg * .8) - 3; p.setY(i, h < -2.9 ? -70 : h);
+    if (h < 2 + hh * .035) a.set(0xd6b98c); else a.set(0x46552a).lerp(new THREE.Color(0x6d5f4c), clamp(rg * 1.3 - .4 + h / hh * .3, 0, 1)); c[i * 3] = a.r; c[i * 3 + 1] = a.g; c[i * 3 + 2] = a.b;
+  }
+  geo.setAttribute('color', new THREE.BufferAttribute(c, 3)); geo.computeVertexNormals(); g.add(new THREE.Mesh(geo, landMat));
+  if (ring) { // kıyı boyunca turkuaz sığlık
+    const cv = canvas(128, 128, k => { const im = k.createImageData(128, 128), d = im.data; for (let y = 0; y < 128; y++) for (let x = 0; x < 128; x++) { const X = x / 64 - 1, Z = y / 64 - 1, n = fbm(X * .5 + .5 + seed * .13, Z * .5 + .5, 5, 5), e = 1 - Math.hypot(X, Z) * (.85 + n * .5), o = (y * 128 + x) * 4, f = Math.exp(-Math.abs(e) * 42), q = Math.exp(-Math.abs(e) * 13); d[o] = 70 + 150 * f; d[o + 1] = 150 + 85 * f; d[o + 2] = 165 + 60 * f; d[o + 3] = Math.hypot(X, Z) > .97 ? 0 : 205 * q; } k.putImageData(im, 0, 0); });
+    const q = new THREE.Mesh(new THREE.PlaneGeometry(R * 2, R * 2), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, map: tex(cv), color: 0xd8cfd6 })); q.rotation.x = -Math.PI / 2; q.position.y = 1 + R * .005; g.add(q); }
+  return g;
 }
 
 /* ---------- Şehir ---------- */
@@ -166,17 +182,7 @@ export function makeCity(scene, M, col, hi) {
   sea.rotation.x = -Math.PI / 2; sea.position.y = -1.4; g.add(sea);
 
   // Adalar ve arka tepeler
-  const landMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, flatShading: true });
-  const hill = (x, z, R, hh, seed, ring = true) => {
-    const geo = new THREE.PlaneGeometry(R * 2, R * 2, 56, 56); geo.rotateX(-Math.PI / 2); const p = geo.attributes.position, c = new Float32Array(p.count * 3), a = new THREE.Color();
-    for (let i = 0; i < p.count; i++) {
-      const X = p.getX(i) / R, Z = p.getZ(i) / R, n = fbm(X * .5 + .5 + seed * .13, Z * .5 + .5, 5, 5), e = clamp(1 - Math.hypot(X, Z) * (.85 + n * .5), 0, 1), rg = 1 - Math.abs(fbm(X * .5 + .5, Z * .5 + .5 + seed * .21, 9, 4) * 2 - 1);
-      const h = Math.pow(e, .8) * hh * (.4 + rg * .8) - 3; p.setY(i, h);
-      if (h < 2) a.set(0xc8a67c); else a.set(0x434a2c).lerp(new THREE.Color(0x6d5f4c), clamp(rg * 1.3 - .4 + h / hh * .3, 0, 1)); c[i * 3] = a.r; c[i * 3 + 1] = a.g; c[i * 3 + 2] = a.b;
-    }
-    geo.setAttribute('color', new THREE.BufferAttribute(c, 3)); geo.computeVertexNormals(); const m = new THREE.Mesh(geo, landMat); m.position.set(x, -1.4, z); g.add(m);
-    if (ring) { const q = new THREE.Mesh(new THREE.CircleGeometry(R * .98, 40), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, map: tex(canvas(128, 128, k => { const w = k.createRadialGradient(64, 64, 30, 64, 64, 64); w.addColorStop(0, 'rgba(120,190,190,.55)'); w.addColorStop(.6, 'rgba(90,150,165,.35)'); w.addColorStop(1, 'rgba(70,110,140,0)'); k.fillStyle = w; k.fillRect(0, 0, 128, 128); })) })); q.rotation.x = -Math.PI / 2; q.position.set(x, -1.1, z); g.add(q); }
-  };
+  const hill = (x, z, ...a) => { const q = island(...a); q.position.set(x, -1.4, z); g.add(q); };
   [[-620, 900, 260, 110], [520, 1150, 330, 150], [60, 1900, 300, 90], [1400, 700, 280, 120], [-1700, 1500, 480, 190], [1700, 2100, 520, 170]].forEach((a, i) => hill(a[0], a[1], a[2], a[3], i + 1));
   [[-900, -900, 620, 190], [0, -1150, 700, 240], [950, -950, 640, 210], [-1400, -200, 520, 150], [1450, -250, 560, 160]].forEach((a, i) => hill(a[0], a[1], a[2], a[3], i + 10, false));
 
@@ -201,7 +207,8 @@ export function makeCity(scene, M, col, hi) {
   const carMesh = inst(carGeo(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .32, metalness: .35 }), [...cars, ...moving]);
   const o = new THREE.Object3D(), n0 = cars.length;
   for (const c of cars) if (Math.hypot(c.x, c.z) < 130) col.push({ x0: c.x - 2.2, x1: c.x + 2.2, y0: -.15, y1: 1.3, z0: c.z - 1, z1: c.z + 1 });
-  return { group: g, sea, update(dt, t) {
+  return { group: g, sea, spk, wn, update(dt, t) {
+    if (!g.visible) return;
     wn.offset.set(t * .012, t * .02); spk.offset.set(t * .0006, t * .001);
     moving.forEach((c, i) => { c.p += c.dir * c.v * dt; if (c.p > 320) c.p = -320; if (c.p < -320) c.p = 320; if (c.ax) { o.position.set(c.p, -.15, c.l); o.rotation.y = c.dir > 0 ? 0 : Math.PI; } else { o.position.set(c.l, -.15, c.p * .8 - 90); o.rotation.y = c.dir > 0 ? -Math.PI / 2 : Math.PI / 2; } o.updateMatrix(); carMesh.setMatrixAt(n0 + i, o.matrix); });
     carMesh.instanceMatrix.needsUpdate = true;
